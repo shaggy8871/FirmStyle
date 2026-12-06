@@ -1,0 +1,19 @@
+id: monthly-pl-print
+version: '0.1.0'
+format: xlsx
+scopes:
+  - id: company
+    sheet: P&L
+    ranges: {labels: 'A1:A100', headings: 'B1:Z1', start: A1}
+selectors:
+  start: {range: start}
+  labels: {range: labels}
+  headings: {range: headings}
+  total: {match: {from: labels, where: {text_in: [Net profit, Net income]}, count: {exact: 1}}}
+  ytd: {match: {from: headings, where: {text_in: [YTD]}, count: {exact: 1}}}
+  end: {intersect: {rows_of: total, columns_of: ytd}}
+  statement: {span: {from: start, through: end}}
+rules:
+  - id: one-page
+    requirement: Print the complete statement on one page.
+    print: {target: statement, pages: 1, review_visibility: true}

@@ -1,0 +1,20 @@
+{
+  "name": "firmstyle",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "firmstyle": "./bin/firmstyle.js"
+  },
+  "scripts": {
+    "fixtures": "python3 scripts/fixtures.py",
+    "check": "node bin/firmstyle.js",
+    "test": "node --test tests/firmstyle.test.js",
+    "demo": "node bin/firmstyle.js fixtures/monthly.xlsx packs/monthly.yaml --inputs packs/year.json",
+    "test:print": "node --test tests/print.integration.js"
+  },
+  "author": "John Ginsberg"
+}

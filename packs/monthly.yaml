@@ -1,0 +1,37 @@
+id: monthly-pl
+version: '0.1.0'
+format: xlsx
+scopes:
+  - id: company
+    sheet: P&L
+    ranges: {labels: 'A2:A100', headings: 'B1:Z1'}
+selectors:
+  labels: {range: labels}
+  headings: {range: headings}
+  periods: {match: {from: headings, where: {populated: true}, count: {min: 1}}}
+  revenue: {match: {from: labels, where: {text_in: [Revenue]}, count: {exact: 1}}}
+  gross: {match: {from: labels, where: {text_in: [Gross profit]}, count: {exact: 1}}}
+  expenses: {match: {from: labels, where: {text_in: [Operating expenses]}, count: {exact: 1}}}
+  net: {match: {from: labels, where: {text_in: [Net profit, Net income]}, count: {exact: 1}}}
+  body: {span: {from: revenue, through: net}}
+  amounts: {intersect: {rows_of: body, columns_of: periods}}
+  totals: {intersect: {rows_of: net, columns_of: periods}}
+rules:
+  - id: structure
+    requirement: Each required label appears exactly once in statement order.
+    order: {axis: row, selectors: [revenue, gross, expenses, net]}
+  - id: periods
+    requirement: Every expected period and YTD appears once.
+    cells: {target: headings, expect: {coverage_input: reporting_headings}}
+  - id: numeric-amounts
+    requirement: Each amount is numeric or blank.
+    cells: {target: amounts, expect: {kinds: [number, blank]}}
+  - id: whole-dollars
+    requirement: Display whole dollars, bracket negatives and display a dash for zero.
+    cells: {target: amounts, expect: {styles: {number_format: '"$"#,##0;("$"#,##0);"-"'}}}
+  - id: expense-heading
+    requirement: Operating expenses is regular weight.
+    cells: {target: expenses, expect: {styles: {font.bold: false}}}
+  - id: total-border
+    requirement: Double bottom border across all total amounts including blanks.
+    cells: {target: totals, expect: {styles: {border.bottom.style: double}}}
