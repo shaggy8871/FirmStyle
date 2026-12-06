@@ -1,55 +1,71 @@
 # FirmStyle
 
-FirmStyle checks a saved Excel workbook against a versioned set of firm-specific rules. The selector and assertion engine runs in JavaScript. A Python adapter reads XLSX styles, cached formula values and YAML. LibreOffice renders workbooks for optional pagination checks. The runtime uses no LLM.
+FirmStyle is a Node CLI for checking an Excel workbook against an approved, versioned firm policy. ExcelJS reads and writes the workbook. The rule engine checks the saved file and returns structured findings for an agent or CI job.
 
-## Try it
+## Run it
 
-Use Node 20+, Python 3.10+ and these commands from the repository root. The repo includes synthetic workbooks ready to use.
+Install Node 20 or later and run these commands from the repository root.
 
 ```sh
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r requirements.txt
-npm test
+npm ci
 npm run demo
-npm run check -- fixtures/border.xlsx packs/monthly.yaml --inputs packs/year.json
+npm test
+npm run test:print
+npm run examples
 ```
 
-The demo passes. The last command deliberately exits 1 and reports the missing double bottom border on the blank March total at D5. The amount beneath the whole-dollar format retains its pennies. Regenerate the synthetic files with `npm run fixtures`. These sample requirements are proposals for human review.
-
-## Rule packs
-
-Each XLSX pack has a version, named scopes, selectors and rules. The machine-readable grammar is in `packs/schema.json`. Each scope binds an explicit sheet and named rectangular A1 ranges. List a scope for each required department. The same rules run separately in each scope.
-
-| Operator | Result |
-| --- | --- |
-| range | All positions in a scope range, including blanks |
-| match | Cells matching one predicate in a source, subject to an exact or minimum count |
-| offset | The cell a fixed distance up, down, left or right of each anchor |
-| scan | First match along that direction inside a bounded range |
-| span | Inclusive rectangle between two single-cell selectors, top-left to bottom-right |
-| union | Distinct positions from the named selections |
-| intersect | Product of the selected row indices and column indices within one scope |
-
-Text comparisons trim and lowercase both operands. Ranges use local aliases declared in the pack. Workbook-defined names and discovery of repeating sections are future extensions. Use explicit bounds appropriate to the approved template. Missing required selectors fail dependent checks. A per-range limit of 250,000 cells keeps accidental whole-sheet selections manageable.
-
-Cell checks cover kinds, allowed text values, formula presence, number-format codes, font, fill, alignment and each border edge. Rules assert only the named properties. Kinds and styles are independent checks so numeric-looking text cannot hide behind a formatting filter. Coverage compares nonblank headings as a multiset against an independent JSON input. The example uses 12 text month headings and YTD. Dates are exposed as ISO strings. Order checks compare the positions of individually resolved labels.
-
-## Print review
-
-Install LibreOffice with `soffice` on PATH. Run the print suite with `npm run test:print`. Pin the LibreOffice build and installed fonts in your delivery environment. The print adapter supports one visible sheet per workbook in this release. Use both the structural and print packs for the sample P&L.
+The demo checks a US-dollar P&L. The examples command generates 29 independent examples under `examples/generated/`, each with a workbook, YAML pack and JSON inputs. Run any example with the same CLI.
 
 ```sh
-mkdir -p review-output
-npm run check -- fixtures/monthly.xlsx packs/print.yaml --pdf review-output/monthly.pdf
+npm run check -- examples/generated/ar-KW/workbook.xlsx examples/generated/ar-KW/rules.yaml --inputs examples/generated/ar-KW/inputs.json
+npm run check -- examples/generated/uk-treasury/workbook.xlsx examples/generated/uk-treasury/rules.yaml
 ```
 
-The adapter renders the original workbook with its actual print settings, counts pages and checks whether hidden rows, hidden columns or a narrowed print area exclude required cells. The first run on an otherwise valid file exits 1 with a review key. Open the PDF and compare the full required table against the workbook, including the rightmost period and final total. Record a successful human review in a trusted JSON file with the returned key as its property name and true as its value. Supply that file with `--review path/to/review.json` on a subsequent run. The key binds workbook bytes, pack bytes, selected cells and rendered pixels. Review files are local attestations; restrict who can write them in a production workflow. Any changed rendering requires a new review. Use a fresh output path for each PDF export.
+Ten small regression workbooks are checked in under `fixtures/`. For example, `npm run check -- fixtures/border.xlsx packs/monthly.yaml --inputs packs/year.json` exits 1 and points to the missing border at D5, even though that cell is blank. Regenerate these regression files with `npm run fixtures`.
 
-Examples include a real two-page statement and a one-page print area that crops YTD. Both fail. Missing renderer support leaves the check unverified. Conditional formatting or row/column style inheritance also leaves style checks unverified in this release. Theme colours are represented by theme index and tint. Formula values rely on Excel's saved cache; recalculate before validating a workbook that depends on fresh results.
+## Regional and multicurrency examples
 
-## Agent integration
+The regional catalogue is in `examples/regions.json`. Each entry specifies the locale, currency, decimal places, printed currency label, its position and the first column heading. The generator also produces localised Gregorian month labels and configures right-to-left sheets for the Arabic examples. The specimen P&L line items remain in English. The US sample chooses whole dollars while the Canadian sample chooses cents. Both choices belong to the example firm.
 
-Repository skills live under `.agents/skills`. Use `author-firmstyle-pack` to turn approved examples into rules. Use `check-firmstyle-workbook` to generate and repair work against an existing pack. The CLI writes JSON with the pack version, scope, rule, cell and observed discrepancy where applicable. Exit codes are 0 for pass, 1 for an incomplete or failed validation, and 2 for CLI, adapter or schema errors. Set FIRMSTYLE_PYTHON to choose a Python interpreter.
+| Example group | Locale/currency profiles |
+| --- | --- |
+| Americas | US USD, English and French Canada CAD, Mexico MXN, Brazil BRL, Argentina ARS |
+| Europe | UK GBP, France and Germany EUR, Switzerland CHF, Sweden SEK, Poland PLN |
+| Africa | South Africa ZAR, Kenya KES, Nigeria NGN |
+| Middle East | Kuwait KWD, UAE AED |
+| Asia and Pacific | India INR, Japan JPY, Korea KRW, mainland China CNY, Taiwan TWD, Singapore SGD, Indonesia IDR, Australia AUD, New Zealand NZD |
 
-The sample packs cover Excel only. Accounting reconciliation and Word, slide and standalone PDF validation require separate implementations.
+The three FX workpapers separately check the currency code, source amount format, six-decimal rate, reporting-currency format and presence of a conversion formula. The rate heading states the quotation direction. A JPY transaction can use zero decimal places beside a KWD transaction with three. The reporting column uses the base currency throughout. The examples use synthetic rates.
+
+| Workpaper | Reporting currency | Source currencies |
+| --- | --- | --- |
+| UK treasury | GBP | USD, JPY, KWD |
+| European intercompany | EUR | GBP, CHF, USD |
+| US payables | USD | CAD, EUR, JPY |
+
+### Rolling out a firm policy
+
+1. Have the local reviewer supply an approved workbook and describe the reporting period, accounting language, base currency, currency placement, grouping, decimal precision, negatives, zero values and print layout. Record reporting currency independently of locale. One office can use multiple currencies and languages.
+2. Save a passing example and isolated defects, including a changed currency code, wrong precision and a shifted total. Choose a calendar and periods explicitly. Pin the reviewed input labels and XLSX number-format strings in the pack.
+3. Review actual Excel output in the intended locale. These examples check stored format codes. Excel and user regional settings influence the rendered separators, digits and grouping. Decide whether the firm needs local digit shapes, Indian grouping, translated headings, alternative calendars or a particular paper size.
+4. Version the workbook-specific pack and run it on every saved file. For FX schedules also decide which currencies are required, which are optional, how to handle missing references and which reconciliations require an independent source. The examples select referenced rows within a declared template range and expect every configured sample currency to appear. A formula-presence check establishes only that a formula exists.
+
+## Selectors and assertions
+
+The machine-readable grammar is in `packs/schema.json`. Define a scope for each required department. Scope ranges use local A1 addresses. Selectors can match normalised text, offset from a label, scan a bounded range, span two anchors, combine sets or intersect selected rows and columns. Positions include blank cells. Exact and minimum counts make missing or ambiguous anchors visible. Coverage compares the nonblank headers with a multiset of expected reporting periods.
+
+Rules assert cell kinds, allowed values, formula presence, number formats, fonts, fills, alignment or individual border edges. Style checks on sheets with conditional formatting or inherited row/column styling are conservatively marked unverified. Formula-result checks use the workbook's stored cache. Recalculate before validating a workbook whose results may be stale.
+
+## Print checks without LibreOffice
+
+Check the configured print area and hidden rows/columns directly from the XLSX. To verify the actual page count, export the target sheet to PDF in the firm's approved Excel or reporting environment, then give that existing file to FirmStyle.
+
+```sh
+npm run check -- fixtures/monthly.xlsx packs/print.yaml --printed-pdf exported-statement.pdf
+```
+
+The print check fails if the configured print area excludes required cells or the supplied PDF has the wrong page count. Without an export, actual pagination remains unverified. For a one-page export, inspect the PDF for clipping and confirm it belongs to the selected worksheet and workbook. Record approval in a trusted JSON file with the returned review key as its property name and true as its value. Rerun with the same PDF and `--review approval.json`. The key binds the workbook, pack, selected cells and PDF bytes. Keep write access to approvals with the human reviewer. The CLI consumes an existing PDF. The earlier `--pdf` export option is retired in 0.2.
+
+## Agent skills
+
+Repository skills live under `.agents/skills/`. Use `author-firmstyle-pack` to develop examples with a reviewer and `check-firmstyle-workbook` to validate and repair generated workbooks. Exit 0 means all required checks passed, 1 means a failed, blocked or unverified check, and 2 means a CLI, input or schema error.

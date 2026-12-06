@@ -1,6 +1,6 @@
 {
   "name": "firmstyle",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -10,11 +10,18 @@
     "firmstyle": "./bin/firmstyle.js"
   },
   "scripts": {
-    "fixtures": "python3 scripts/fixtures.py",
+    "fixtures": "node scripts/fixtures.js",
     "check": "node bin/firmstyle.js",
-    "test": "node --test tests/firmstyle.test.js",
+    "test": "node --test tests/*.test.js",
     "demo": "node bin/firmstyle.js fixtures/monthly.xlsx packs/monthly.yaml --inputs packs/year.json",
-    "test:print": "node --test tests/print.integration.js"
+    "test:print": "node --test tests/print.integration.js",
+    "examples": "node scripts/examples.js"
   },
-  "author": "John Ginsberg"
+  "author": "John Ginsberg",
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "exceljs": "^4.4.0",
+    "pdf-lib": "^1.17.1",
+    "yaml": "^2.9.1"
+  }
 }
