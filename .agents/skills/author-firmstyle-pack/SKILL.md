@@ -6,4 +6,4 @@ Read packs/monthly.yaml and packs/schema.json. For each requirement, identify th
 
 Record the reviewer's verdicts. Make rules reference named selectors. Use offset for a physical neighbour, scan for a bounded search and intersect for semantic row and column membership. Derive expected periods from the reporting brief. Give each department its own scope. Label synthetic examples as proposals until reviewed.
 
-Add the regression to tests and run npm test. For pagination also run npm run test:print. Version the changed pack and preserve prior approvals through Git history. Human approval determines when a draft becomes an approved pack.
+Add the regression to tests and run node --test tests/*.test.js. For pagination also run node --test tests/print.integration.js. Version the changed pack and preserve prior approvals through Git history. Human approval determines when a draft becomes an approved pack.

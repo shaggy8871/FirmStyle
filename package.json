@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=20.10"
   },
   "bin": {
     "firmstyle": "./bin/firmstyle.js"
@@ -15,7 +15,8 @@
     "test": "node --test tests/*.test.js",
     "demo": "node bin/firmstyle.js fixtures/monthly.xlsx packs/monthly.yaml --inputs packs/year.json",
     "test:print": "node --test tests/print.integration.js",
-    "examples": "node scripts/examples.js"
+    "examples": "node scripts/examples.js",
+    "build": "node scripts/build.js"
   },
   "author": "John Ginsberg",
   "dependencies": {
@@ -23,5 +24,8 @@
     "exceljs": "^4.4.0",
     "pdf-lib": "^1.17.1",
     "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

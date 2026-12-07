@@ -7,7 +7,7 @@ import {loadWorkbook} from '../src/workbook.js';
 import {printChecker} from '../src/print.js';
 import {evaluate} from '../src/engine.js';
 
-const schema = JSON.parse(readFileSync(new URL('../packs/schema.json',import.meta.url)));
+import schema from '../packs/schema.json' with {type: 'json'};
 const ajv = new Ajv();
 const validate = ajv.compile(schema);
 try {
