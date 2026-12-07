@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os';
 import {PDFDocument} from 'pdf-lib';
 
 function run(name,extra=[]) {
-  const r=spawnSync(process.execPath,['bin/firmstyle.js','fixtures/'+name+'.xlsx','packs/print.yaml',...extra],{encoding:'utf8'});
+  const r=spawnSync(process.execPath,['bin/firmstyle.js','--workbook','fixtures/'+name+'.xlsx','--rules','packs/print.yaml',...extra],{encoding:'utf8'});
   assert.notEqual(r.status,2,r.stderr);
   return JSON.parse(r.stdout);
 }

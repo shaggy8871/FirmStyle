@@ -7,13 +7,13 @@ FirmStyle is a Node CLI for checking an Excel workbook against an approved, vers
 Download [firmstyle.mjs](https://raw.githubusercontent.com/shaggy8871/FirmStyle/main/dist/firmstyle.mjs) and run it with Node 20.10 or later. The file includes the dependencies and ruleset schema. Checking a workbook requires no npm installation or build step.
 
 ```sh
-node firmstyle.mjs workbook.xlsx rules.yaml
+node firmstyle.mjs --workbook workbook.xlsx --rules rules.yaml
 ```
 
 If your pack uses reporting inputs, add `--inputs inputs.json`. To try the included US-dollar P&L, run this from the repository root:
 
 ```sh
-node dist/firmstyle.mjs fixtures/monthly.xlsx packs/monthly.yaml --inputs packs/year.json
+node dist/firmstyle.mjs --workbook fixtures/monthly.xlsx --rules packs/monthly.yaml --inputs packs/year.json
 ```
 
 ## Developing and generating examples
@@ -21,11 +21,11 @@ node dist/firmstyle.mjs fixtures/monthly.xlsx packs/monthly.yaml --inputs packs/
 Install development dependencies with `npm ci`. Run `node scripts/examples.js` to generate the specimens and `node scripts/build.js` to rebuild the standalone script after source or schema changes. The examples command generates 29 independent examples under `examples/generated/`, each with a workbook, YAML pack and JSON inputs. Run any example with the same CLI.
 
 ```sh
-node dist/firmstyle.mjs examples/generated/ar-KW/workbook.xlsx examples/generated/ar-KW/rules.yaml --inputs examples/generated/ar-KW/inputs.json
-node dist/firmstyle.mjs examples/generated/uk-treasury/workbook.xlsx examples/generated/uk-treasury/rules.yaml
+node dist/firmstyle.mjs --workbook examples/generated/ar-KW/workbook.xlsx --rules examples/generated/ar-KW/rules.yaml --inputs examples/generated/ar-KW/inputs.json
+node dist/firmstyle.mjs --workbook examples/generated/uk-treasury/workbook.xlsx --rules examples/generated/uk-treasury/rules.yaml
 ```
 
-Ten small regression workbooks are checked in under `fixtures/`. For example, `node dist/firmstyle.mjs fixtures/border.xlsx packs/monthly.yaml --inputs packs/year.json` exits 1 and points to the missing border at D5, even though that cell is blank. Regenerate these regression files with `node scripts/fixtures.js`.
+Ten small regression workbooks are checked in under `fixtures/`. For example, `node dist/firmstyle.mjs --workbook fixtures/border.xlsx --rules packs/monthly.yaml --inputs packs/year.json` exits 1 and points to the missing border at D5, even though that cell is blank. Regenerate these regression files with `node scripts/fixtures.js`.
 
 ## Regional and multicurrency examples
 
@@ -65,7 +65,7 @@ Rules assert cell kinds, allowed values, formula presence, number formats, fonts
 Check the configured print area and hidden rows/columns directly from the XLSX. To verify the actual page count, export the target sheet to PDF in the firm's approved Excel or reporting environment, then give that existing file to FirmStyle.
 
 ```sh
-node dist/firmstyle.mjs fixtures/monthly.xlsx packs/print.yaml --printed-pdf exported-statement.pdf
+node dist/firmstyle.mjs --workbook fixtures/monthly.xlsx --rules packs/print.yaml --printed-pdf exported-statement.pdf
 ```
 
 The print check fails if the configured print area excludes required cells or the supplied PDF has the wrong page count. Without an export, actual pagination remains unverified. For a one-page export, inspect the PDF for clipping and confirm it belongs to the selected worksheet and workbook. Record approval in a trusted JSON file with the returned review key as its property name and true as its value. Rerun with the same PDF and `--review approval.json`. The key binds the workbook, pack, selected cells and PDF bytes. Keep write access to approvals with the human reviewer. The CLI consumes an existing PDF. The earlier `--pdf` export option is retired in 0.2.

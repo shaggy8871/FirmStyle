@@ -12,12 +12,22 @@ const ajv = new Ajv();
 const validate = ajv.compile(schema);
 try {
   const {positionals,values} = parseArgs({allowPositionals:true,options:{
+    workbook:{type:'string'}, rules:{type:'string'},
     inputs:{type:'string'},'printed-pdf':{type:'string'},review:{type:'string'},help:{type:'boolean'}}});
-  if(values.help || positionals.length!==2) {
-    console.log('firmstyle WORKBOOK.xlsx PACK.yaml [--inputs inputs.json] [--printed-pdf SHEET-EXPORT.pdf] [--review approval.json]');
-    process.exit(values.help?0:2);
+  const usage = 'firmstyle --workbook WORKBOOK.xlsx --rules PACK.yaml [--inputs inputs.json] [--printed-pdf SHEET-EXPORT.pdf] [--review approval.json]';
+  if (values.help) {
+    console.log(usage);
+    process.exit(0);
   }
-  const book = readFileSync(positionals[0]), packBytes = readFileSync(positionals[1]);
+  let {workbook, rules} = values;
+  if (positionals.length) {
+    if (workbook !== undefined || rules !== undefined || positionals.length !== 2) {
+      throw Error('Use --workbook and --rules together. Usage: ' + usage);
+    }
+    [workbook, rules] = positionals;
+  }
+  if (!workbook || !rules) throw Error('Missing required ' + (!workbook ? '--workbook' : '--rules') + '. Usage: ' + usage);
+  const book = readFileSync(workbook), packBytes = readFileSync(rules);
   const pack = parse(packBytes.toString());
   if (!validate(pack)) throw Error(JSON.stringify(validate.errors));
   const model = await loadWorkbook(book,pack);

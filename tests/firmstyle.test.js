@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import {resolver} from '../src/select.js';
 
 function check(name,pack='monthly',extra=[]) {
-  const args = ['bin/firmstyle.js','fixtures/'+name+'.xlsx','packs/'+pack+'.yaml','--inputs','packs/year.json',...extra];
+  const args = ['bin/firmstyle.js','--workbook','fixtures/'+name+'.xlsx','--rules','packs/'+pack+'.yaml','--inputs','packs/year.json',...extra];
   const {status,stdout,stderr} = spawnSync(process.execPath,args,{encoding:'utf8'});
   assert.notEqual(status,2,stderr);
   return {status,...JSON.parse(stdout)};
@@ -44,7 +44,7 @@ test('unknown pack properties are rejected',()=>{
   try {
     const path=join(dir,'bad.yaml');
     writeFileSync(path,readFileSync('packs/monthly.yaml','utf8')+'typo: true\n');
-    const r=spawnSync(process.execPath,['bin/firmstyle.js','fixtures/monthly.xlsx',path],{encoding:'utf8'});
+    const r=spawnSync(process.execPath,['bin/firmstyle.js','--workbook','fixtures/monthly.xlsx','--rules',path],{encoding:'utf8'});
     assert.equal(r.status,2);
     assert.match(r.stderr,/typo/);
   } finally { rmSync(dir,{recursive:true,force:true}); }
